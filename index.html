@@ -1,0 +1,661 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Delta Exchange</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+:root{--bg:#0A0F1E;--bg2:#111827;--card:#131929;--border:#1E2A45;--teal:#00C4A0;--gold:#F5A623;--text:#F0F4FF;--muted:#8A9CC2}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+a{text-decoration:none;color:inherit}
+nav{position:fixed;top:0;left:0;right:0;z-index:100;display:flex;align-items:center;justify-content:space-between;padding:0 5%;height:64px;background:rgba(10,15,30,0.9);backdrop-filter:blur(16px);border-bottom:1px solid var(--border)}
+.logo{font-family:'Space Grotesk',sans-serif;font-size:1.3rem;font-weight:700;display:flex;align-items:center;gap:8px}
+.logo-icon{width:32px;height:32px;background:linear-gradient(135deg,#00C4A0,#0088CC);border-radius:8px;display:flex;align-items:center;justify-content:center;font-size:.9rem}
+.logo span{color:var(--teal)}
+.nav-links{display:flex;gap:24px;list-style:none}
+.nav-links a{font-size:.88rem;color:var(--muted);transition:color .2s}
+.nav-links a:hover{color:var(--text)}
+.btn-primary{background:linear-gradient(135deg,#00C4A0,#0088CC);color:#fff;padding:10px 22px;border-radius:8px;font-weight:700;font-family:'Space Grotesk',sans-serif;border:none;cursor:pointer;font-size:.9rem;transition:all .2s}
+.btn-primary:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(0,196,160,.3)}
+.hero{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:100px 5% 60px;text-align:center;position:relative}
+.hero-bg{position:absolute;inset:0;background:radial-gradient(ellipse 70% 60% at 50% 40%,rgba(0,196,160,.07) 0%,transparent 70%)}
+.hero-content{position:relative;z-index:1;max-width:680px}
+.badge{display:inline-flex;align-items:center;gap:8px;background:rgba(0,196,160,.1);border:1px solid rgba(0,196,160,.3);border-radius:20px;padding:6px 16px;font-size:.78rem;font-weight:600;color:var(--teal);margin-bottom:24px;text-transform:uppercase;letter-spacing:.05em}
+.badge::before{content:'';width:7px;height:7px;background:var(--teal);border-radius:50%;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(1.4)}}
+h1{font-family:'Space Grotesk',sans-serif;font-size:clamp(2rem,5vw,3.4rem);font-weight:700;line-height:1.1;letter-spacing:-.03em;margin-bottom:20px}
+h1 em{font-style:normal;background:linear-gradient(90deg,#00C4A0,#0088CC);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.hero-desc{font-size:1.05rem;color:var(--muted);line-height:1.7;margin-bottom:32px}
+.hero-btns{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:48px}
+.btn-outline{background:transparent;color:var(--text);padding:10px 22px;border-radius:8px;font-weight:600;font-family:'Space Grotesk',sans-serif;border:1px solid var(--border);cursor:pointer;font-size:.9rem;transition:all .2s}
+.btn-outline:hover{border-color:var(--teal);color:var(--teal)}
+.stats-row{display:flex;gap:40px;justify-content:center;flex-wrap:wrap}
+.stat{display:flex;flex-direction:column;align-items:center}
+.stat-n{font-family:'Space Grotesk',sans-serif;font-size:1.8rem;font-weight:700;color:var(--teal)}
+.stat-l{font-size:.75rem;color:var(--muted)}
+section{padding:80px 5%}
+.sec-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.12em;color:var(--teal);font-weight:700;margin-bottom:12px}
+.sec-title{font-family:'Space Grotesk',sans-serif;font-size:clamp(1.5rem,3vw,2.2rem);font-weight:700;letter-spacing:-.025em;margin-bottom:12px}
+.sec-sub{font-size:.95rem;color:var(--muted);line-height:1.7;max-width:500px;margin-bottom:48px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:2px;background:var(--border);border-radius:12px;overflow:hidden;border:1px solid var(--border)}
+.step{background:var(--card);padding:28px 24px;transition:background .2s}
+.step:hover{background:#1a2240}
+.step-n{font-family:'Space Grotesk',sans-serif;font-size:2rem;font-weight:700;color:var(--border);margin-bottom:12px}
+.step-icon{font-size:1.4rem;margin-bottom:10px}
+.step-t{font-family:'Space Grotesk',sans-serif;font-size:.95rem;font-weight:700;margin-bottom:6px}
+.step-d{font-size:.82rem;color:var(--muted);line-height:1.6}
+.exchange-wrap{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:start}
+.form-card{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:32px;box-shadow:0 4px 32px rgba(0,0,0,.4)}
+.form-title{font-family:'Space Grotesk',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:24px;display:flex;align-items:center;gap:8px}
+.fg{margin-bottom:18px}
+label{display:block;font-size:.8rem;font-weight:600;color:var(--muted);margin-bottom:6px}
+select,input{width:100%;background:#1C2340;border:1.5px solid var(--border);border-radius:8px;padding:11px 14px;color:var(--text);font-family:'Inter',sans-serif;font-size:.92rem;outline:none;transition:border-color .2s;appearance:none}
+select:focus,input:focus{border-color:var(--teal)}
+select option{background:#111827}
+.src-info{display:none;background:rgba(0,196,160,.08);border:1px solid rgba(0,196,160,.2);border-radius:8px;padding:14px 16px;margin-bottom:16px}
+.src-info-label{font-size:.72rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:4px}
+.src-info-num{font-family:'Space Grotesk',sans-serif;font-size:1.1rem;font-weight:700;color:var(--teal)}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.calc-box{display:none;background:rgba(0,196,160,.08);border:1px solid rgba(0,196,160,.2);border-radius:8px;padding:14px 18px;margin-bottom:16px}
+.calc-row{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;font-size:.82rem}
+.calc-row:last-child{margin-bottom:0;border-top:1px solid rgba(0,196,160,.2);padding-top:8px}
+.calc-label{color:var(--muted)}
+.calc-val{font-family:'Space Grotesk',sans-serif;font-weight:700}
+.calc-val.teal{color:var(--teal);font-size:.95rem}
+.calc-val.gold{color:var(--gold)}
+.upload-zone{border:2px dashed var(--border);border-radius:8px;padding:24px;text-align:center;cursor:pointer;transition:all .2s}
+.upload-zone:hover{border-color:var(--teal);background:rgba(0,196,160,.05)}
+.upload-icon{font-size:1.6rem;margin-bottom:6px}
+.upload-text{font-size:.82rem;color:var(--muted)}
+.upload-text strong{color:var(--teal)}
+.btn-submit{width:100%;padding:14px;background:linear-gradient(135deg,#00C4A0,#0088CC);border:none;border-radius:8px;color:#fff;font-size:1rem;font-weight:700;font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:all .2s;display:flex;align-items:center;justify-content:center;gap:8px;margin-top:4px}
+.btn-submit:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(0,196,160,.3)}
+.inst-panel{position:sticky;top:80px}
+.inst-title{font-family:'Space Grotesk',sans-serif;font-size:1rem;font-weight:700;margin-bottom:18px}
+.inst-list{list-style:none}
+.inst-item{display:flex;gap:14px;margin-bottom:16px;align-items:flex-start}
+.inst-num{width:26px;height:26px;min-width:26px;background:rgba(0,196,160,.1);border:1px solid rgba(0,196,160,.3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.72rem;font-weight:700;color:var(--teal);font-family:'Space Grotesk',sans-serif}
+.inst-text{font-size:.85rem;color:var(--muted);line-height:1.6;padding-top:3px}
+.inst-text strong{color:var(--text)}
+.timing{background:var(--card);border:1px solid var(--border);border-radius:8px;overflow:hidden;margin-top:20px}
+.timing-row{display:flex;justify-content:space-between;padding:11px 16px;font-size:.8rem;border-bottom:1px solid var(--border)}
+.timing-row:last-child{border-bottom:none}
+.timing-range{color:var(--muted)}
+.timing-time{color:var(--teal);font-weight:700;font-family:'Space Grotesk',sans-serif}
+.wallets-countries{display:flex;flex-direction:column;gap:36px}
+.country-title{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:14px;display:flex;align-items:center;gap:8px}
+.country-title::after{content:'';flex:1;height:1px;background:var(--border)}
+.wallets-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px}
+.wallet-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:18px 20px;display:flex;align-items:center;gap:14px;transition:all .2s;cursor:pointer}
+.wallet-card:hover{border-color:var(--teal);transform:translateY(-2px);box-shadow:0 4px 20px rgba(0,196,160,.15)}
+.w-icon{font-size:1.8rem}
+.w-name{font-family:'Space Grotesk',sans-serif;font-size:.92rem;font-weight:700;margin-bottom:2px}
+.w-country{font-size:.72rem;color:var(--muted)}
+.w-status{margin-left:auto;padding:3px 10px;border-radius:20px;font-size:.7rem;font-weight:700;background:rgba(0,196,160,.1);color:var(--teal);border:1px solid rgba(0,196,160,.2)}
+.stats-section{background:#111827;border-top:1px solid var(--border);border-bottom:1px solid var(--border)}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:20px}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:28px 24px;text-align:center;transition:all .2s}
+.stat-card:hover{border-color:var(--teal);transform:translateY(-3px)}
+.stat-icon{font-size:1.8rem;margin-bottom:12px}
+.stat-number{font-family:'Space Grotesk',sans-serif;font-size:2.2rem;font-weight:700;color:var(--teal);margin-bottom:4px}
+.stat-label{font-size:.82rem;color:var(--muted)}
+.track-wrap{display:grid;grid-template-columns:1fr 1fr;gap:48px;align-items:center}
+.track-input-row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px}
+.track-input-row input{flex:1;min-width:180px}
+.track-hint{font-size:.8rem;color:var(--muted)}
+.track-hint span{color:var(--teal);cursor:pointer;font-weight:600}
+.track-demo{background:var(--card);border:1px solid var(--border);border-radius:16px;padding:28px;box-shadow:0 4px 32px rgba(0,0,0,.4)}
+.track-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
+.track-id{font-family:monospace;font-size:.88rem;background:#1C2340;border:1px solid var(--border);padding:7px 12px;border-radius:8px;color:var(--teal)}
+.status-badge{padding:5px 12px;border-radius:20px;font-size:.75rem;font-weight:700}
+.s-pending{background:rgba(245,166,35,.1);color:#F5A623;border:1px solid rgba(245,166,35,.2)}
+.s-processing{background:rgba(0,136,204,.1);color:#0088CC;border:1px solid rgba(0,136,204,.2)}
+.s-completed{background:rgba(0,196,160,.1);color:#00C4A0;border:1px solid rgba(0,196,160,.2)}
+.s-rejected{background:rgba(255,77,109,.1);color:#FF4D6D;border:1px solid rgba(255,77,109,.2)}
+.timeline{list-style:none}
+.tl-item{display:flex;gap:14px;margin-bottom:18px;position:relative}
+.tl-item:not(:last-child)::after{content:'';position:absolute;left:15px;top:32px;width:2px;height:calc(100% - 4px);background:var(--border)}
+.tl-dot{width:30px;height:30px;min-width:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:.8rem;position:relative;z-index:1}
+.dot-done{background:var(--teal);color:#fff}
+.dot-active{background:rgba(245,166,35,.1);border:2px solid #F5A623;color:#F5A623;animation:pulse 1.5s infinite}
+.dot-wait{background:#1C2340;border:1px solid var(--border);color:var(--muted)}
+.tl-title{font-size:.85rem;font-weight:700;margin-bottom:2px}
+.tl-time{font-size:.72rem;color:var(--muted)}
+.testi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:18px}
+.testi-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px;transition:all .2s}
+.testi-card:hover{border-color:rgba(245,166,35,.3)}
+.stars{color:#F5A623;font-size:.9rem;margin-bottom:12px}
+.testi-text{font-size:.88rem;color:var(--muted);line-height:1.7;margin-bottom:16px;font-style:italic}
+.testi-author{display:flex;align-items:center;gap:10px}
+.author-av{width:36px;height:36px;border-radius:50%;background:linear-gradient(135deg,#00C4A0,#0088CC);display:flex;align-items:center;justify-content:center;font-family:'Space Grotesk',sans-serif;font-size:.85rem;font-weight:700;color:#fff}
+.author-name{font-size:.85rem;font-weight:700}
+.author-ref{font-size:.72rem;color:var(--muted);font-family:monospace}
+.faq-list{max-width:680px}
+.faq-item{border-bottom:1px solid var(--border)}
+.faq-q{width:100%;background:none;border:none;display:flex;justify-content:space-between;align-items:center;padding:18px 0;cursor:pointer;font-family:'Space Grotesk',sans-serif;font-size:.95rem;font-weight:600;color:var(--text);text-align:left;gap:14px}
+.faq-q:hover{color:var(--teal)}
+.faq-icon{color:var(--teal);font-size:1.1rem;transition:transform .3s;flex-shrink:0}
+.faq-item.open .faq-icon{transform:rotate(45deg)}
+.faq-a{font-size:.87rem;color:var(--muted);line-height:1.7;max-height:0;overflow:hidden;transition:max-height .3s,padding .3s}
+.faq-item.open .faq-a{max-height:200px;padding-bottom:18px}
+.refund-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:18px}
+.refund-card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:24px}
+.refund-icon{font-size:1.8rem;margin-bottom:12px}
+.refund-title{font-family:'Space Grotesk',sans-serif;font-size:.95rem;font-weight:700;margin-bottom:8px}
+.refund-desc{font-size:.82rem;color:var(--muted);line-height:1.6}
+footer{background:#111827;border-top:1px solid var(--border);padding:48px 5% 28px}
+.footer-grid{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:40px;margin-bottom:40px}
+.footer-logo{font-family:'Space Grotesk',sans-serif;font-size:1.1rem;font-weight:700;display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.footer-desc{font-size:.84rem;color:var(--muted);line-height:1.7;max-width:280px}
+.footer-col h4{font-size:.75rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);margin-bottom:14px}
+.footer-col ul{list-style:none}
+.footer-col ul li{margin-bottom:8px}
+.footer-col ul li a{font-size:.85rem;color:var(--muted);transition:color .2s}
+.footer-col ul li a:hover{color:var(--teal)}
+.footer-bottom{border-top:1px solid var(--border);padding-top:20px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px}
+.footer-copy{font-size:.78rem;color:#4A5880}
+.wa-float{position:fixed;bottom:24px;right:24px;z-index:200;width:52px;height:52px;border-radius:50%;background:#25D366;display:flex;align-items:center;justify-content:center;font-size:1.4rem;box-shadow:0 4px 18px rgba(37,211,102,.4);transition:transform .2s;text-decoration:none}
+.wa-float:hover{transform:scale(1.1)}
+.toast{position:fixed;top:80px;right:20px;z-index:300;background:var(--card);border:1px solid var(--teal);border-radius:10px;padding:14px 18px;max-width:300px;box-shadow:0 4px 28px rgba(0,0,0,.4);transform:translateX(400px);transition:transform .35s;display:flex;align-items:flex-start;gap:10px}
+.toast.show{transform:translateX(0)}
+.toast-icon{font-size:1.1rem}
+.toast-title{font-size:.88rem;font-weight:700;margin-bottom:2px}
+.toast-text{font-size:.78rem;color:var(--muted)}
+.modal-overlay{position:fixed;inset:0;z-index:500;background:rgba(0,0,0,.75);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;opacity:0;pointer-events:none;transition:opacity .25s;padding:20px}
+.modal-overlay.open{opacity:1;pointer-events:all}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:18px;padding:36px;max-width:440px;width:100%;text-align:center;transform:scale(.95);transition:transform .25s}
+.modal-overlay.open .modal{transform:scale(1)}
+.modal-icon{font-size:2.8rem;margin-bottom:14px}
+.modal-title{font-family:'Space Grotesk',sans-serif;font-size:1.3rem;font-weight:700;margin-bottom:8px}
+.modal-text{font-size:.88rem;color:var(--muted);line-height:1.7;margin-bottom:20px}
+.modal-id{font-family:monospace;font-size:1rem;font-weight:700;background:rgba(0,196,160,.1);color:var(--teal);border:1px solid rgba(0,196,160,.3);padding:10px 20px;border-radius:8px;display:inline-block;margin-bottom:20px}
+.modal-sub{font-size:.78rem;color:#4A5880;margin-bottom:22px}
+.btn-close{background:#1C2340;border:1px solid var(--border);color:var(--text);padding:11px 26px;border-radius:8px;font-size:.92rem;font-weight:700;font-family:'Space Grotesk',sans-serif;cursor:pointer;transition:all .2s}
+.btn-close:hover{border-color:var(--teal);color:var(--teal)}
+.loading{display:inline-block;width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;vertical-align:middle}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(max-width:900px){.exchange-wrap,.track-wrap{grid-template-columns:1fr}.inst-panel{position:static}.footer-grid{grid-template-columns:1fr 1fr}}
+@media(max-width:600px){.nav-links{display:none}.steps{grid-template-columns:1fr}.two-col{grid-template-columns:1fr}.footer-grid{grid-template-columns:1fr}section{padding:60px 5%}}
+</style>
+</head>
+<body>
+
+<nav>
+  <div class="logo">
+    <div class="logo-icon">Δ</div>
+    Delta <span>Exchange</span>
+  </div>
+  <ul class="nav-links">
+    <li><a href="#how">Comment ça marche</a></li>
+    <li><a href="#exchange">Échanger</a></li>
+    <li><a href="#wallets">Wallets</a></li>
+    <li><a href="#tracking">Suivre</a></li>
+    <li><a href="#faq">FAQ</a></li>
+  </ul>
+  <button class="btn-primary" onclick="document.getElementById('exchange').scrollIntoView({behavior:'smooth'})">Démarrer</button>
+</nav>
+
+<section class="hero" id="home">
+  <div class="hero-bg"></div>
+  <div class="hero-content">
+    <div class="badge">Plateforme active — Corne de l'Afrique</div>
+    <h1>Échangez vos <em>wallets</em><br>en toute confiance</h1>
+    <p class="hero-desc">Delta Exchange connecte WAAFI, Telebirr, EVC Plus, D-Money et plus. Transferts rapides, taux transparents, suivi en temps réel.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="document.getElementById('exchange').scrollIntoView({behavior:'smooth'})">⚡ Démarrer un échange</button>
+      <button class="btn-outline" onclick="document.getElementById('tracking').scrollIntoView({behavior:'smooth'})">🔍 Suivre ma transaction</button>
+    </div>
+    <div class="stats-row">
+      <div class="stat"><span class="stat-n" id="h-ex">500+</span><span class="stat-l">Échanges</span></div>
+      <div class="stat"><span class="stat-n" id="h-cl">250+</span><span class="stat-l">Clients</span></div>
+      <div class="stat"><span class="stat-n">99%</span><span class="stat-l">Réussite</span></div>
+      <div class="stat"><span class="stat-n">3 min</span><span class="stat-l">Temps moyen</span></div>
+    </div>
+  </div>
+</section>
+
+<section id="how">
+  <div class="sec-label">Processus</div>
+  <h2 class="sec-title">Comment ça marche ?</h2>
+  <p class="sec-sub">Simple, sécurisé, entièrement en ligne. Votre argent où vous en avez besoin en quelques minutes.</p>
+  <div class="steps">
+    <div class="step"><div class="step-n">01</div><div class="step-icon">🎯</div><div class="step-t">Choisissez vos wallets</div><div class="step-d">Sélectionnez wallet source et destination. Les taux s'affichent immédiatement.</div></div>
+    <div class="step"><div class="step-n">02</div><div class="step-icon">📤</div><div class="step-t">Effectuez le transfert</div><div class="step-d">Envoyez au numéro Delta Exchange affiché. Prenez une capture d'écran.</div></div>
+    <div class="step"><div class="step-n">03</div><div class="step-icon">📋</div><div class="step-t">Soumettez votre demande</div><div class="step-d">Remplissez le formulaire et téléchargez votre preuve de paiement.</div></div>
+    <div class="step"><div class="step-n">04</div><div class="step-icon">✅</div><div class="step-t">Validation & envoi</div><div class="step-d">Notre équipe vérifie et transfère les fonds. Suivi en temps réel.</div></div>
+  </div>
+</section>
+
+<section id="exchange" style="background:#111827;border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+  <div class="sec-label">Formulaire</div>
+  <h2 class="sec-title">Démarrez votre échange</h2>
+  <div class="exchange-wrap">
+    <div>
+      <div class="form-card">
+        <div class="form-title">⚡ Nouvelle demande d'échange</div>
+        <div class="fg">
+          <label>Wallet source (vous envoyez)</label>
+          <select id="srcWallet" onchange="onSrcChange()">
+            <option value="">— Choisir —</option>
+          </select>
+        </div>
+        <div class="src-info" id="srcInfo">
+          <div class="src-info-label">Envoyez à ce numéro Delta Exchange</div>
+          <div class="src-info-num" id="srcNum">—</div>
+          <div style="font-size:.72rem;color:var(--muted);margin-top:4px">Nom du compte : <strong style="color:var(--text)">Delta Exchange</strong></div>
+        </div>
+        <div class="fg">
+          <label>Wallet destination (bénéficiaire reçoit)</label>
+          <select id="dstWallet">
+            <option value="">— Choisir —</option>
+          </select>
+        </div>
+        <div class="two-col">
+          <div class="fg">
+            <label>Nom du bénéficiaire</label>
+            <input type="text" id="beneName" placeholder="Ex: Ahmed Mohamed">
+          </div>
+          <div class="fg">
+            <label>Numéro du bénéficiaire</label>
+            <input type="tel" id="benePhone" placeholder="+253 77 XX XX XX">
+          </div>
+        </div>
+        <div class="fg">
+          <label>Montant envoyé</label>
+          <input type="number" id="amount" placeholder="Ex: 10000" oninput="calcFee()">
+        </div>
+        <div class="calc-box" id="calcBox">
+          <div class="calc-row"><span class="calc-label">Montant envoyé</span><span class="calc-val" id="cSent">—</span></div>
+          <div class="calc-row"><span class="calc-label">Commission</span><span class="calc-val gold" id="cFee">- 15 DJF</span></div>
+          <div class="calc-row"><span class="calc-label"><strong>Montant reçu</strong></span><span class="calc-val teal" id="cFinal">—</span></div>
+        </div>
+        <div class="fg">
+          <label>Capture d'écran de paiement (obligatoire)</label>
+          <div class="upload-zone" onclick="document.getElementById('fileInput').click()" id="uploadZone">
+            <div class="upload-icon">📎</div>
+            <div class="upload-text" id="uploadText"><strong>Cliquez pour sélectionner</strong> ou glissez ici</div>
+          </div>
+          <input type="file" id="fileInput" accept="image/*" style="display:none" onchange="onFile(event)">
+        </div>
+        <button class="btn-submit" id="submitBtn" onclick="submitExchange()">
+          <span>🚀</span><span id="submitTxt">Soumettre ma demande</span>
+        </button>
+      </div>
+    </div>
+    <div class="inst-panel">
+      <div class="inst-title">📋 Instructions importantes</div>
+      <ul class="inst-list">
+        <li class="inst-item"><div class="inst-num">1</div><div class="inst-text">Sélectionnez votre <strong>wallet source</strong> — le numéro Delta Exchange s'affiche automatiquement.</div></li>
+        <li class="inst-item"><div class="inst-num">2</div><div class="inst-text">Effectuez le transfert depuis votre app. <strong>Prenez une capture d'écran</strong> de la confirmation.</div></li>
+        <li class="inst-item"><div class="inst-num">3</div><div class="inst-text">Revenez ici, remplissez les infos du <strong>bénéficiaire</strong> avec précision.</div></li>
+        <li class="inst-item"><div class="inst-num">4</div><div class="inst-text">Téléchargez votre capture et cliquez <strong>Soumettre</strong>. Vous recevez un numéro de suivi unique.</div></li>
+        <li class="inst-item"><div class="inst-num">5</div><div class="inst-text">Gardez votre <strong>numéro DX-XXXX-XXXXXX</strong> pour suivre votre transaction.</div></li>
+      </ul>
+      <div style="font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#4A5880;margin-bottom:10px;margin-top:20px">⏱ Délais de traitement</div>
+      <div class="timing">
+        <div class="timing-row"><span class="timing-range">0 – 10 000</span><span class="timing-time">~2 min</span></div>
+        <div class="timing-row"><span class="timing-range">10 001 – 50 000</span><span class="timing-time">~5 min</span></div>
+        <div class="timing-row"><span class="timing-range">50 001 – 100 000</span><span class="timing-time">~10 min</span></div>
+        <div class="timing-row"><span class="timing-range">100 000+</span><span class="timing-time">Manuel</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="wallets">
+  <div class="sec-label">Compatibilité</div>
+  <h2 class="sec-title">Wallets supportés</h2>
+  <p class="sec-sub">Tous les wallets majeurs de Djibouti, Éthiopie et Somalie dès le lancement.</p>
+  <div class="wallets-countries" id="walletsList"></div>
+</section>
+
+<section class="stats-section" id="stats">
+  <div class="sec-label" style="text-align:center">Confiance</div>
+  <h2 class="sec-title" style="text-align:center">Delta Exchange en chiffres</h2>
+  <div class="stats-grid" style="margin-top:40px" id="statsGrid">
+    <div class="stat-card"><div class="stat-icon">🔄</div><div class="stat-number" id="sEx">—</div><div class="stat-label">Échanges réalisés</div></div>
+    <div class="stat-card"><div class="stat-icon">👥</div><div class="stat-number" id="sCl">—</div><div class="stat-label">Clients satisfaits</div></div>
+    <div class="stat-card"><div class="stat-icon">✅</div><div class="stat-number">99%</div><div class="stat-label">Taux de réussite</div></div>
+    <div class="stat-card"><div class="stat-icon">⚡</div><div class="stat-number">3 min</div><div class="stat-label">Temps moyen</div></div>
+  </div>
+</section>
+
+<section id="tracking" style="background:#111827;border-top:1px solid var(--border);border-bottom:1px solid var(--border)">
+  <div class="track-wrap">
+    <div>
+      <div class="sec-label">Suivi</div>
+      <h2 class="sec-title">Suivez votre transaction</h2>
+      <p class="sec-sub" style="margin-bottom:24px">Entrez votre numéro pour consulter le statut en temps réel.</p>
+      <div class="track-input-row">
+        <input type="text" id="trackInput" placeholder="DX-2026-000001">
+        <button class="btn-primary" onclick="trackTx()">🔍 Rechercher</button>
+      </div>
+      <div class="track-hint">💡 Essayez : <span onclick="document.getElementById('trackInput').value='DX-2026-000001'">DX-2026-000001</span></div>
+    </div>
+    <div class="track-demo" id="trackDemo" style="display:none"></div>
+  </div>
+</section>
+
+<section id="testimonials">
+  <div class="sec-label">Témoignages</div>
+  <h2 class="sec-title">Ce que disent nos clients</h2>
+  <div class="testi-grid" style="margin-top:40px" id="testiGrid">
+    <div class="testi-card"><div class="stars">⭐⭐⭐⭐⭐</div><div class="testi-text">Service ultra rapide. J'ai envoyé de Djibouti à Addis-Abeba, mon frère a reçu en moins de 3 minutes.</div><div class="testi-author"><div class="author-av">AM</div><div><div class="author-name">Ahmed M.</div><div class="author-ref">•••••••345</div></div></div></div>
+    <div class="testi-card"><div class="stars">⭐⭐⭐⭐⭐</div><div class="testi-text">Plus besoin de chercher sur WhatsApp. Tout est professionnel, tracé, et je reçois une confirmation.</div><div class="testi-author"><div class="author-av">MA</div><div><div class="author-name">Mohamed A.</div><div class="author-ref">•••••••128</div></div></div></div>
+    <div class="testi-card"><div class="stars">⭐⭐⭐⭐⭐</div><div class="testi-text">Je fais des échanges réguliers pour mon commerce. Delta Exchange est devenu mon service préféré.</div><div class="testi-author"><div class="author-av">FO</div><div><div class="author-name">Fadumo O.</div><div class="author-ref">•••••••782</div></div></div></div>
+  </div>
+</section>
+
+<section id="faq">
+  <div class="sec-label">Questions</div>
+  <h2 class="sec-title">Questions fréquentes</h2>
+  <div class="faq-list" style="margin-top:40px">
+    <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Combien de temps prend un échange ?</span><span class="faq-icon">+</span></button><div class="faq-a">Le délai dépend du montant. Pour 0–10 000 : ~2 min. Pour 10 001–50 000 : ~5 min. Pour 50 001–100 000 : ~10 min. Au-delà : vérification manuelle.</div></div>
+    <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Quelle est la commission ?</span><span class="faq-icon">+</span></button><div class="faq-a">La commission standard est de 15 DJF par transaction. Elle est déduite automatiquement du montant reçu.</div></div>
+    <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Que se passe-t-il si je donne un mauvais numéro ?</span><span class="faq-icon">+</span></button><div class="faq-a">Si le mauvais numéro a été fourni par le client et que la transaction est exécutée, Delta Exchange ne peut pas garantir de remboursement. Vérifiez toujours les coordonnées.</div></div>
+    <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Puis-je annuler une transaction ?</span><span class="faq-icon">+</span></button><div class="faq-a">Oui, si la transaction est encore en statut PENDING. Contactez-nous immédiatement via WhatsApp.</div></div>
+    <div class="faq-item"><button class="faq-q" onclick="toggleFaq(this)"><span>Est-ce que Delta Exchange est sécurisé ?</span><span class="faq-icon">+</span></button><div class="faq-a">Oui. Chaque transaction a un identifiant unique, une preuve de paiement et un historique complet archivé.</div></div>
+  </div>
+</section>
+
+<section id="refund">
+  <div class="sec-label">Politique</div>
+  <h2 class="sec-title">Politique de remboursement</h2>
+  <div class="refund-grid" style="margin-top:40px">
+    <div class="refund-card" style="border-color:rgba(0,196,160,.25)"><div class="refund-icon">✅</div><div class="refund-title">Erreur de notre part</div><div class="refund-desc">Si l'erreur vient de Delta Exchange, remboursement complet dans les meilleurs délais.</div></div>
+    <div class="refund-card" style="border-color:rgba(245,166,35,.25)"><div class="refund-icon">⚠️</div><div class="refund-title">Annulation avant exécution</div><div class="refund-desc">Annulation possible si statut PENDING. Contactez-nous via WhatsApp immédiatement.</div></div>
+    <div class="refund-card" style="border-color:rgba(255,77,109,.25)"><div class="refund-icon">❌</div><div class="refund-title">Mauvais numéro fourni</div><div class="refund-desc">Si le mauvais numéro vient du client et transaction exécutée, remboursement non garanti.</div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-grid">
+    <div><div class="footer-logo"><div class="logo-icon">Δ</div>Delta <span style="color:var(--teal)">Exchange</span></div><p class="footer-desc">La plateforme de référence pour les échanges de wallets mobiles dans la Corne de l'Afrique.</p></div>
+    <div class="footer-col"><h4>Plateforme</h4><ul><li><a href="#exchange">Démarrer un échange</a></li><li><a href="#tracking">Suivre une transaction</a></li><li><a href="#wallets">Wallets supportés</a></li></ul></div>
+    <div class="footer-col"><h4>Informations</h4><ul><li><a href="#how">Comment ça marche</a></li><li><a href="#faq">FAQ</a></li><li><a href="#refund">Remboursement</a></li></ul></div>
+    <div class="footer-col"><h4>Contact</h4><ul><li><a href="https://wa.me/25377000000" target="_blank">WhatsApp</a></li><li><a href="/admin">Espace Admin</a></li></ul></div>
+  </div>
+  <div class="footer-bottom"><span class="footer-copy">© 2026 Delta Exchange. Tous droits réservés.</span><span class="footer-copy">Construit pour la <span style="color:var(--teal)">Corne de l'Afrique</span></span></div>
+</footer>
+
+<a href="https://wa.me/25377000000" target="_blank" class="wa-float">💬</a>
+
+<div class="toast" id="toast"><div class="toast-icon" id="tIcon">✅</div><div><div class="toast-title" id="tTitle">Succès</div><div class="toast-text" id="tText">Message</div></div></div>
+
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <div class="modal-icon">🎉</div>
+    <h3 class="modal-title">Demande soumise !</h3>
+    <p class="modal-text">Votre transaction a été enregistrée. Notre équipe va vérifier et effectuer le transfert. Votre numéro de suivi :</p>
+    <div class="modal-id" id="modalId">DX-2026-000001</div>
+    <p class="modal-sub">Utilisez ce numéro dans "Suivre ma transaction" à tout moment.</p>
+    <button class="btn-close" onclick="closeModal()">Fermer</button>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://hjleloubcxelkkvixnzm.supabase.co';
+const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhqbGVsb3ViY3hlbGtrdml4bnptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwNDQyMDksImV4cCI6MjA5NjYyMDIwOX0.j5xcbMPkJyWuoYXtw7AbdkfUBqAjjNtNc08bUXx2_ew';
+const sb = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+let wallets = [];
+let commission = 15;
+let txCount = 0;
+
+async function init() {
+  await loadSettings();
+  await loadWallets();
+  await loadStats();
+}
+
+async function loadSettings() {
+  const { data } = await sb.from('settings').select('*');
+  if (data) {
+    const c = data.find(s => s.key === 'commission');
+    if (c) commission = parseInt(c.value);
+  }
+}
+
+async function loadWallets() {
+  const { data } = await sb.from('wallets').select('*').eq('is_active', true);
+  if (!data) return;
+  wallets = data;
+
+  const srcSel = document.getElementById('srcWallet');
+  const dstSel = document.getElementById('dstWallet');
+  srcSel.innerHTML = '<option value="">— Choisir —</option>';
+  dstSel.innerHTML = '<option value="">— Choisir —</option>';
+
+  data.forEach(w => {
+    const opt = `<option value="${w.id}" data-phone="${w.phone}">${w.icon || '💳'} ${w.name} — ${w.country}</option>`;
+    srcSel.innerHTML += opt;
+    dstSel.innerHTML += opt;
+  });
+
+  const byCountry = {};
+  data.forEach(w => {
+    if (!byCountry[w.country]) byCountry[w.country] = [];
+    byCountry[w.country].push(w);
+  });
+
+  const flags = { 'Djibouti': '🇩🇯', 'Éthiopie': '🇪🇹', 'Somalie': '🇸🇴' };
+  const list = document.getElementById('walletsList');
+  list.innerHTML = '';
+  Object.entries(byCountry).forEach(([country, ws]) => {
+    let html = `<div><div class="country-title">${flags[country] || '🌍'} ${country}</div><div class="wallets-grid">`;
+    ws.forEach(w => {
+      html += `<div class="wallet-card"><div class="w-icon">${w.icon || '💳'}</div><div><div class="w-name">${w.name}</div><div class="w-country">${w.country}</div></div><div class="w-status">Actif</div></div>`;
+    });
+    html += '</div></div>';
+    list.innerHTML += html;
+  });
+}
+
+async function loadStats() {
+  const { count } = await sb.from('transactions').select('*', { count: 'exact', head: true });
+  txCount = count || 0;
+  const total = Math.max(500, txCount);
+  const clients = Math.max(250, Math.floor(txCount * 0.7));
+  document.getElementById('sEx').textContent = total + '+';
+  document.getElementById('sCl').textContent = clients + '+';
+  document.getElementById('h-ex').textContent = total + '+';
+  document.getElementById('h-cl').textContent = clients + '+';
+}
+
+function onSrcChange() {
+  const sel = document.getElementById('srcWallet');
+  const opt = sel.options[sel.selectedIndex];
+  const phone = opt.getAttribute('data-phone');
+  const info = document.getElementById('srcInfo');
+  if (phone && phone !== 'null') {
+    document.getElementById('srcNum').textContent = phone;
+    info.style.display = 'block';
+  } else {
+    info.style.display = 'none';
+  }
+}
+
+function calcFee() {
+  const amt = parseFloat(document.getElementById('amount').value);
+  const box = document.getElementById('calcBox');
+  if (!amt || amt <= 0) { box.style.display = 'none'; return; }
+  box.style.display = 'block';
+  document.getElementById('cSent').textContent = amt.toLocaleString() + ' DJF';
+  document.getElementById('cFee').textContent = '- ' + commission + ' DJF';
+  document.getElementById('cFinal').textContent = (amt - commission).toLocaleString() + ' DJF';
+}
+
+function onFile(e) {
+  const f = e.target.files[0];
+  if (f) {
+    document.getElementById('uploadText').innerHTML = `<strong style="color:var(--teal)">✓ ${f.name}</strong>`;
+    document.getElementById('uploadZone').style.borderColor = 'var(--teal)';
+  }
+}
+
+function genTxId() {
+  const n = String(txCount + 1).padStart(6, '0');
+  return `DX-2026-${n}`;
+}
+
+async function submitExchange() {
+  const src = document.getElementById('srcWallet').value;
+  const dst = document.getElementById('dstWallet').value;
+  const name = document.getElementById('beneName').value.trim();
+  const phone = document.getElementById('benePhone').value.trim();
+  const amount = parseFloat(document.getElementById('amount').value);
+  const file = document.getElementById('fileInput').files[0];
+
+  if (!src || !dst || !name || !phone || !amount || !file) {
+    showToast('❌', 'Champs manquants', 'Veuillez remplir tous les champs et ajouter une capture.', true);
+    return;
+  }
+
+  const btn = document.getElementById('submitBtn');
+  document.getElementById('submitTxt').innerHTML = '<span class="loading"></span> Envoi en cours…';
+  btn.disabled = true;
+
+  try {
+    const srcWallet = wallets.find(w => w.id === src);
+    const dstWallet = wallets.find(w => w.id === dst);
+    const txId = genTxId();
+    const fileName = `proofs/${txId}_${Date.now()}.${file.name.split('.').pop()}`;
+
+    const { error: upErr } = await sb.storage.from('proofs').upload(fileName, file);
+    let proofUrl = null;
+    if (!upErr) {
+      const { data: urlData } = sb.storage.from('proofs').getPublicUrl(fileName);
+      proofUrl = urlData?.publicUrl;
+    }
+
+    const { error } = await sb.from('transactions').insert({
+      tx_id: txId,
+      src_wallet: srcWallet?.name || src,
+      dst_wallet: dstWallet?.name || dst,
+      bene_name: name,
+      bene_phone: phone,
+      amount: amount,
+      commission: commission,
+      final_amount: amount - commission,
+      proof_url: proofUrl,
+      status: 'PENDING'
+    });
+
+    if (error) throw error;
+
+    txCount++;
+    document.getElementById('modalId').textContent = txId;
+    document.getElementById('modal').classList.add('open');
+    loadStats();
+
+    document.getElementById('srcWallet').value = '';
+    document.getElementById('dstWallet').value = '';
+    document.getElementById('beneName').value = '';
+    document.getElementById('benePhone').value = '';
+    document.getElementById('amount').value = '';
+    document.getElementById('fileInput').value = '';
+    document.getElementById('srcInfo').style.display = 'none';
+    document.getElementById('calcBox').style.display = 'none';
+    document.getElementById('uploadText').innerHTML = '<strong>Cliquez pour sélectionner</strong> ou glissez ici';
+    document.getElementById('uploadZone').style.borderColor = '';
+
+  } catch (err) {
+    showToast('❌', 'Erreur', 'Une erreur est survenue. Réessayez.', true);
+    console.error(err);
+  }
+
+  document.getElementById('submitTxt').textContent = 'Soumettre ma demande';
+  btn.disabled = false;
+}
+
+function closeModal() {
+  document.getElementById('modal').classList.remove('open');
+}
+
+async function trackTx() {
+  const val = document.getElementById('trackInput').value.trim().toUpperCase();
+  if (!val) return;
+
+  const demo = document.getElementById('trackDemo');
+  demo.innerHTML = '<div style="text-align:center;padding:20px;color:var(--muted)"><span class="loading"></span> Recherche…</div>';
+  demo.style.display = 'block';
+
+  const { data } = await sb.from('transactions').select('*').eq('tx_id', val).single();
+
+  if (!data) {
+    demo.innerHTML = `<div style="text-align:center;padding:24px"><div style="font-size:2rem;margin-bottom:10px">🔍</div><div style="font-weight:700;margin-bottom:6px">Transaction non trouvée</div><div style="font-size:.85rem;color:var(--muted)">Vérifiez le numéro et réessayez.</div></div>`;
+    return;
+  }
+
+  const statusMap = {
+    PENDING: { cls: 's-pending', label: 'EN ATTENTE' },
+    ACCEPTED: { cls: 's-processing', label: 'ACCEPTÉE' },
+    PROCESSING: { cls: 's-processing', label: 'EN COURS' },
+    COMPLETED: { cls: 's-completed', label: 'TERMINÉE' },
+    REJECTED: { cls: 's-rejected', label: 'REJETÉE' }
+  };
+
+  const st = statusMap[data.status] || statusMap.PENDING;
+  const steps = ['PENDING','ACCEPTED','PROCESSING','COMPLETED'];
+  const curIdx = steps.indexOf(data.status);
+
+  const tl = steps.map((s, i) => {
+    const labels = ['Demande reçue', 'Paiement vérifié', 'Transfert en cours', 'Transaction terminée'];
+    let dotCls = i < curIdx ? 'dot-done' : i === curIdx ? 'dot-active' : 'dot-wait';
+    let icon = i < curIdx ? '✓' : i === curIdx ? '→' : '○';
+    if (data.status === 'REJECTED' && i === curIdx) { dotCls = 'dot-wait'; icon = '✕'; }
+    return `<li class="tl-item"><div class="tl-dot ${dotCls}">${icon}</div><div><div class="tl-title" style="${i > curIdx ? 'color:var(--muted)' : ''}">${labels[i]}</div><div class="tl-time">${i === curIdx ? new Date(data.updated_at).toLocaleString('fr') : i < curIdx ? '✓' : '—'}</div></div></li>`;
+  }).join('');
+
+  demo.innerHTML = `
+    <div class="track-header">
+      <div class="track-id">${data.tx_id}</div>
+      <div class="status-badge ${st.cls}">${st.label}</div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:20px;font-size:.82rem">
+      <div style="background:#1C2340;border:1px solid var(--border);border-radius:8px;padding:12px">
+        <div style="color:var(--muted);margin-bottom:3px">De</div>
+        <div style="font-weight:700">${data.src_wallet}</div>
+      </div>
+      <div style="background:#1C2340;border:1px solid var(--border);border-radius:8px;padding:12px">
+        <div style="color:var(--muted);margin-bottom:3px">Vers</div>
+        <div style="font-weight:700">${data.dst_wallet}</div>
+      </div>
+      <div style="background:#1C2340;border:1px solid var(--border);border-radius:8px;padding:12px">
+        <div style="color:var(--muted);margin-bottom:3px">Montant envoyé</div>
+        <div style="font-weight:700;color:var(--teal)">${data.amount?.toLocaleString()} DJF</div>
+      </div>
+      <div style="background:#1C2340;border:1px solid var(--border);border-radius:8px;padding:12px">
+        <div style="color:var(--muted);margin-bottom:3px">Montant reçu</div>
+        <div style="font-weight:700;color:#F5A623">${data.final_amount?.toLocaleString()} DJF</div>
+      </div>
+    </div>
+    <ul class="timeline">${tl}</ul>`;
+}
+
+function toggleFaq(btn) {
+  const item = btn.parentElement;
+  const was = item.classList.contains('open');
+  document.querySelectorAll('.faq-item').forEach(i => i.classList.remove('open'));
+  if (!was) item.classList.add('open');
+}
+
+function showToast(icon, title, text, err = false) {
+  document.getElementById('tIcon').textContent = icon;
+  document.getElementById('tTitle').textContent = title;
+  document.getElementById('tText').textContent = text;
+  const t = document.getElementById('toast');
+  t.style.borderColor = err ? '#FF4D6D' : 'var(--teal)';
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3800);
+}
+
+document.getElementById('modal').addEventListener('click', e => { if (e.target === document.getElementById('modal')) closeModal(); });
+
+init();
+</script>
+</body>
+</html>
